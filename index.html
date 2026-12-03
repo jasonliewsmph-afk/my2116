@@ -254,7 +254,7 @@ const K='my2116-v1',PK='my2116-pin';
 const now=new Date(),TODAY=now.getFullYear()*12+now.getMonth();
 const KEYS=['invest','insurance','future'];
 /* Google sync: paste the Firebase web config here. null = sync off. */
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={apiKey:"AIzaSyBjby43qWNRFmpu-L1pBsdv3MWgc-Xst1M",authDomain:"my2116-390d4.firebaseapp.com",projectId:"my2116-390d4",storageBucket:"my2116-390d4.firebasestorage.app",messagingSenderId:"1084060884707",appId:"1:1084060884707:web:e73ea41471d802fcd76fd6"};
 const base={from:TODAY,gross:0,ded:[['Tithe',0],['Car',0],['House use',0]],sav:[{k:'invest',n:'Invest',p:20},{k:'insurance',n:'Insurance',p:10},{k:'future',n:'Future',p:5}],exp:[['Eat',0],['Toll',0],['Petrol',0],['Phone',0],['Others',0]]};
 const fresh=()=>({v:[JSON.parse(JSON.stringify(base))],ret:{invest:0,insurance:0,future:0},months:24,act:{},extra:[],goal:{invest:0,insurance:0,future:0},updated:0});
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
