@@ -38,6 +38,9 @@
 .seg.m3{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,select,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+button,a,input,select,label{touch-action:manipulation}
 body{background:var(--tan);color:var(--ink);font:500 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
 .app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);padding:0 16px calc(96px + env(safe-area-inset-bottom,0px))}
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 0 10px;border-bottom:1px solid var(--rule)}
@@ -60,7 +63,7 @@ h2{font-size:17px;font-weight:800;margin:0 0 10px;letter-spacing:-.01em}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--brown);outline-offset:2px}
 .hero{background:var(--hero);color:#fff8f0;border-radius:20px;padding:18px 16px 14px;margin:10px 0 12px}
 .hero span{font-size:14px;opacity:.85}
-.hero .big{display:block;font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;opacity:1}
+.hero .big{display:block;overflow:hidden;text-overflow:ellipsis;font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;opacity:1}
 .split{display:flex;height:56px;gap:3px;margin:14px 0 10px;border-radius:10px;overflow:hidden}
 .split div{transition:flex-basis .4s ease;flex:0 0 auto}
 .legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:13px}
@@ -174,6 +177,7 @@ tr.fc td{color:var(--mute)}
 .mbox{width:100%;max-width:448px;background:var(--card);border-radius:18px;padding:18px}
 .mbox .warn:empty{display:none}
 [hidden]{display:none!important}
+.hero .big.long{font-size:clamp(26px,7.5vw,34px)}
 @media(prefers-reduced-motion:reduce){.split div,.meter div,.gbar div{transition:none}.dots.shake{animation:none}}
 </style>
 </head>
@@ -232,6 +236,7 @@ tr.fc td{color:var(--mute)}
 
  <section id="settings" hidden>
   <div class="card set" style="margin-top:14px"><h2>Colour theme</h2><div class="sw" id="swBox"></div><p class="lbl">Light or dark</p><div class="seg m3" id="modeBox"></div></div>
+  <div class="card set"><h2>Start month</h2><p>The month your plan begins. Forecast and records count from here.</p><div class="two"><select id="stM" aria-label="Start month"></select><select id="stY" aria-label="Start year"></select></div><p class="warn" id="stNote" style="margin:10px 0 0" hidden></p></div>
   <div class="card set"><h2>PIN lock</h2><div id="pinBox"></div></div>
   <div class="card set"><h2>Put MY 2116 on your phone</h2><div id="instBox"></div>
    <p><b>Android (Chrome):</b></p><ol><li>Open the app link in Chrome.</li><li>Tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol>
@@ -333,7 +338,7 @@ const renderBudget=()=>{
 const renderAct=()=>{
  if(sel>TODAY){$('actBox').innerHTML='';return}
  const {o}=planAt(sel),a=S.act[sel]||{};
- $('actBox').innerHTML=`<div class="card"><h2>Saved in ${esc(mName(sel))}</h2><p class="note" id="actSt" style="margin-top:-6px"></p>`+KEYS.map(k=>`<div class="ar"><span><i class="dot" style="background:${col[k]}"></i><span style="display:block">${esc(catName(k))}<small>Plan ${rm(o[k]||0)}</small></span></span><input id="ac-${k}" data-a="${k}" type="number" inputmode="decimal" step="0.01" placeholder="${(o[k]||0).toFixed(2)}" value="${a[k]!=null?a[k]:''}" aria-label="Actual ${esc(catName(k))}"></div>`).join('')+`<div class="two"><button class="btn" id="actSame">Same as plan</button><button class="btn line" id="actClr">Clear</button></div></div>`;
+ $('actBox').innerHTML=`<div class="card"><h2>Saved in ${esc(mName(sel))}</h2><p class="note" id="actSt" style="margin-top:-6px"></p>`+KEYS.map(k=>`<div class="ar"><span><i class="dot" style="background:${col[k]}"></i><span style="display:block">${esc(catName(k))}<small id="ap-${k}">Plan ${rm(o[k]||0)}</small></span></span><input id="ac-${k}" data-a="${k}" type="number" inputmode="decimal" step="0.01" placeholder="${(o[k]||0).toFixed(2)}" value="${a[k]!=null?a[k]:''}" aria-label="Actual ${esc(catName(k))}"></div>`).join('')+`<div class="two"><button class="btn" id="actSame">Same as plan</button><button class="btn line" id="actClr">Clear</button></div></div>`;
  actStatus();
 };
 const actStatus=()=>{const e=$('actSt');if(!e)return;const {o}=planAt(sel),a=S.act[sel];
@@ -350,7 +355,7 @@ const renderExtra=()=>{
 const calc=()=>{
  const v=cur(),n=net(v),sp=savPct(v),expP=100-sp,expB=n*Math.max(0,expP)/100;
  const spent=v.exp.reduce((a,d)=>a+(+d[1]||0),0),bal=expB-spent;
- $('kNet').textContent=v.gross?rm(n):'Type your salary';$('netSum').textContent=rm(n);
+ $('kNet').textContent=v.gross?rm(n):'Type your salary';$('kNet').classList.toggle('long',v.gross&&rm(n).length>13);$('netSum').textContent=rm(n);
  const parts=v.sav.map(s=>({n:s.n,c:col[s.k],p:+s.p||0})).concat([{n:'Expenses',c:'var(--exp)',p:Math.max(0,expP)}]);
  const tot=parts.reduce((a,p)=>a+p.p,0)||1;
  $('split').innerHTML=parts.map(p=>`<div style="flex-basis:calc(${p.p/tot*100}% - 3px);background:${p.c}"></div>`).join('');
@@ -361,7 +366,7 @@ const calc=()=>{
  v.exp.forEach((d,i)=>{$('ep-'+i).textContent=expB?((+d[1]||0)/expB*100).toFixed(1)+'%':'–'});
  $('spent').textContent=rm(spent);$('budgetAmt').textContent=rm(expB);$('bal').textContent=rm(bal);$('bal').style.color=bal<0?'var(--warn)':'';
  const m=$('meter');m.classList.toggle('over',bal<0);m.firstElementChild.style.width=Math.min(100,expB?spent/expB*100:100)+'%';
- if(sel<=TODAY){KEYS.forEach(k=>{const e=$('ac-'+k);if(e)e.placeholder=(planAt(sel).o[k]||0).toFixed(2)});actStatus()}
+ if(sel<=TODAY){const {o}=planAt(sel);KEYS.forEach(k=>{const e=$('ac-'+k),l=$('ap-'+k);if(e)e.placeholder=(o[k]||0).toFixed(2);if(l)l.textContent='Plan '+rm(o[k]||0)});actStatus()}
 };
 
 /* ---------- Forecast ---------- */
@@ -405,11 +410,13 @@ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||$('forecast').
 };
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const hideRead=()=>{$('read').style.display='none';const h=$('hair');if(h)h.setAttribute('visibility','hidden')};
-svg.addEventListener('pointermove',e=>{if(!geo)return;const b=svg.getBoundingClientRect(),j=Math.round((e.clientX-b.left-geo.L)/geo.iw*geo.N);if(j<1||j>geo.N){hideRead();return}
+const readAt=e=>{if(!geo)return;const b=svg.getBoundingClientRect(),j=Math.round((e.clientX-b.left-geo.L)/geo.iw*geo.N);if(j<1||j>geo.N){hideRead();return}
  const h=$('hair');h.setAttribute('x1',geo.x(j));h.setAttribute('x2',geo.x(j));h.setAttribute('visibility','visible');
  const rd=$('read'),bl=geo.r.bal;rd.style.display='block';rd.style.left=(geo.x(j)>b.width/2?8:b.width-180)+'px';
- rd.innerHTML=`<b>End of ${esc(mName(geo.r.st+j-1,true))}</b><br>`+KEYS.map(k=>`${esc(catName(k))} ${rm0(bl[k][j])}`).join('<br>')+`<br><b>Total ${rm0(geo.tot[j])}</b>`+(geo.diff?`<br>Plan ${rm0(geo.ptot[j])}`:'')});
-svg.addEventListener('pointerleave',hideRead);
+ rd.innerHTML=`<b>End of ${esc(mName(geo.r.st+j-1,true))}</b><br>`+KEYS.map(k=>`${esc(catName(k))} ${rm0(bl[k][j])}`).join('<br>')+`<br><b>Total ${rm0(geo.tot[j])}</b>`+(geo.diff?`<br>Plan ${rm0(geo.ptot[j])}`:'')};
+svg.addEventListener('pointermove',readAt);svg.addEventListener('pointerdown',readAt);
+svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideRead()});
+document.addEventListener('pointerdown',e=>{if(!svg.contains(e.target))hideRead()});
 
 /* ---------- Record ---------- */
 const renderRecord=()=>{
@@ -455,9 +462,16 @@ const renderSettings=()=>{const has=!!pinData();
  $('pinBox').innerHTML=has?`<p><span class="status">On</span></p><p>Your data on this phone is encrypted with your PIN. The app asks for it when it opens, and again after 1 minute away.</p><div class="stackb"><button class="btn" id="lockNow">Lock now</button><div class="two" style="margin-top:8px"><button class="btn line" id="chgPin">Change PIN</button><button class="btn red" id="rmPin">${rmArm?'Tap again to remove':'Remove PIN'}</button></div></div>`
   :`<p><span class="status">Off</span></p><p>Set a 4-digit PIN. Your data on this phone is then encrypted and the app asks for the PIN every time it opens.</p><button class="btn" id="setPin">Set PIN</button>`;
  $('instBox').innerHTML=instEvt?'<button class="btn" id="install" style="margin-bottom:12px">Install MY 2116</button>':'';
- $('reset').textContent=resetArm?'Tap again to clear everything':'Clear all data';
- window.renderCloud&&window.renderCloud();renderLook();
+ $('reset').textContent=resetArm?'Tap again to clear everything':'Clear all data on this device';
+ window.renderCloud&&window.renderCloud();renderLook();renderStart();
 };
+const renderStart=()=>{const st=start(),y0=Math.floor(st/12),ty=Math.floor(TODAY/12),ys=[];
+ for(let y=Math.min(y0,ty-10);y<=Math.max(y0,ty+5);y++)ys.push(y);
+ $('stM').innerHTML=Array.from({length:12},(_,m)=>`<option value="${m}"${m===st%12?' selected':''}>${new Date(2000,m,1).toLocaleDateString('en-GB',{month:'long'})}</option>`).join('');
+ $('stY').innerHTML=ys.map(y=>`<option value="${y}"${y===y0?' selected':''}>${y}</option>`).join('')};
+const setStart=()=>{const n=+$('stY').value*12+ +$('stM').value,nx=S.v[1],w=$('stNote');
+ if(nx&&n>=nx.from){w.textContent=`Start must be before your first plan change in ${mName(nx.from)}.`;w.hidden=false;renderStart();return false}
+ w.hidden=true;S.v[0].from=n;sel=Math.max(Math.min(TODAY,start()+119),n);return true};
 /* ---------- modal ---------- */
 const ask=(title,text,fields,okLabel)=>new Promise(res=>{const m=$('modal');
  m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT">${esc(title)}</h2><p class="note">${esc(text)}</p>${fields.map((f,i)=>`<label class="lbl" for="mf${i}">${esc(f)}</label><input id="mf${i}" type="password" autocomplete="off" style="margin-bottom:10px">`).join('')}<p class="warn" id="mErr"></p><div class="two"><button class="btn line" id="mNo">Cancel</button><button class="btn" id="mOk">${esc(okLabel)}</button></div></div>`;
@@ -474,6 +488,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset,v=cur();
  else if(d.a){const a=S.act[sel]||(S.act[sel]={});if(t.value==='')delete a[d.a];else a[d.a]=parseFloat(t.value)||0;if(!KEYS.some(k=>a[k]!=null))delete S.act[sel];actStatus();save();return}
  else if(d.r){S.ret[d.r]=parseFloat(t.value)||0;save();draw();updGoals();return}
  else if(d.g){S.goal[d.g]=parseFloat(t.value)||0;save();updGoals();return}
+ else if(t.id==='stM'||t.id==='stY'){if(setStart())save();return}
  else if(t.id==='gross')v.gross=parseFloat(t.value)||0;
  else return;
  calc();save()});
@@ -511,7 +526,7 @@ const route=()=>{const p=(location.hash||'#budget').slice(1),pg=titles[p]?p:'bud
 window.addEventListener('hashchange',route);
 
 const wipe=()=>{try{fb&&fb.auth().signOut()}catch(e){}S=fresh();sync=null;pinKey=null;store.del(VK);store.del(K);store.del(SK);resetArm=false;sel=TODAY;hidePad();location.hash='#budget';route();renderSettings()};
-$('lkForgot').addEventListener('click',async()=>{const msg=FIREBASE_CONFIG?'This clears MY 2116 on this phone. Your data comes back when you sign in with Google and type your sync password. Without Google sync, the data on this phone is lost.':'This clears all MY 2116 data on this phone. Without the PIN it cannot be recovered.';
+$('lkForgot').addEventListener('click',async()=>{const msg=FIREBASE_CONFIG?'This clears MY 2116 on this phone. If you turned on Google sync, your data comes back when you sign in with Google and type your sync password. If not, the data on this phone is lost.':'This clears all MY 2116 data on this phone. Without the PIN it cannot be recovered.';
  const m=$('modal');m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><h2>Forgot your PIN?</h2><p class="note">${esc(msg)}</p><div class="two"><button class="btn line" id="fNo">Cancel</button><button class="btn red" id="fYes">Clear this phone</button></div></div>`;m.hidden=false;
  $('fNo').onclick=()=>{m.hidden=true};$('fYes').onclick=()=>{m.hidden=true;wipe()}});
 
