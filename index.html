@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MY 2116</title>
+<meta name="theme-color" content="#7a4d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MY 2116">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday money app on a phone: calm, warm, exact
+   IDEA a small leather pocket ledger: white pages, tan cover, brown ink, one page per plan change
+   PICTURE budget: brown hero card with net pay and split bar; forecast: stacked area, plan line, change markers
+   COLOUR fresh white ground, light tan panels #f2e8dc, coffee brown #8b5a34 leads, tan #c49a6c, sand #e6d0b1
+   TYPE Plus Jakarta Sans 800 for figures, 500-600 for text
+   LAYOUT phone column up to 480px, top bar, cards; bottom tabs Budget / Forecast / Record / Settings; PIN screen over all */
+:root{color-scheme:light dark;--bg:light-dark(#fffdfa,#16110d);--card:light-dark(#fff,#201913);--tan:light-dark(#f2e8dc,#2a2019);--ink:light-dark(#2b2019,#f4ece3);--mute:light-dark(#7a6656,#b5a392);--rule:light-dark(#e8ddcf,#3a2e25);--brown:light-dark(#8b5a34,#d29a66);--hero:light-dark(#7a4d2b,#3b2a1d);--ins:light-dark(#c49a6c,#a77c51);--fut:light-dark(#e6d0b1,#6d5640);--exp:light-dark(#f4ece2,#4a3b30);--warn:light-dark(#b3261e,#ff8a80);--good:light-dark(#2e7d4f,#7fd1a0)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--tan);color:var(--ink);font:500 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);padding:0 16px calc(96px + env(safe-area-inset-bottom,0px))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 0 10px;border-bottom:1px solid var(--rule)}
+.brand{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--brown);margin:0}
+.bar span{font-size:14px;font-weight:700}
+h2{font-size:17px;font-weight:800;margin:0 0 10px;letter-spacing:-.01em}
+.stepper{display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+.stepper b{font-size:18px;font-weight:800;text-align:center}
+.stepper small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.icon{width:44px;height:44px;border-radius:50%;border:1px solid var(--rule);background:var(--card);color:var(--ink);font:700 20px/1 inherit;cursor:pointer}
+.icon:disabled{opacity:.35}
+.lockbox{background:var(--tan);border-radius:14px;padding:14px;margin:0 0 12px;font-size:14px}
+.lockbox p{margin:0 0 10px}
+.btn{font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;min-height:44px;border-radius:12px;border:0;background:var(--brown);color:var(--bg);padding:0 16px;cursor:pointer;width:100%}
+.btn.ghost{background:transparent;color:var(--brown);border:1.5px dashed var(--rule)}
+.btn.line{background:transparent;color:var(--ink);border:1px solid var(--rule)}
+.btn.red{background:transparent;color:var(--warn);border:1px solid var(--rule)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.stackb>*+*{margin-top:8px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--brown);outline-offset:2px}
+.hero{background:var(--hero);color:#fff8f0;border-radius:20px;padding:18px 16px 14px;margin:10px 0 12px}
+.hero span{font-size:14px;opacity:.85}
+.hero .big{display:block;font-size:clamp(34px,10vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;opacity:1}
+.split{display:flex;height:56px;gap:3px;margin:14px 0 10px;border-radius:10px;overflow:hidden}
+.split div{transition:flex-basis .4s ease;flex:0 0 auto}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:13px}
+.legend i,.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;flex:none}
+.legend b{display:block;font-size:16px;white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:16px;margin-bottom:12px}
+fieldset{border:0;margin:0;padding:0}
+fieldset:disabled .card{opacity:.6}
+fieldset:disabled .add{display:none}
+.lbl{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+input,select{font:600 16px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:9px 10px;min-height:44px;width:100%}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 7.5em 36px;gap:6px;align-items:center;margin-bottom:8px}
+.row.e{grid-template-columns:minmax(0,1fr) 6.5em 3.4em 36px}
+.x{width:36px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.pct{text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
+.sum{display:flex;justify-content:space-between;gap:8px;border-top:1.5px solid var(--ink);padding-top:10px;margin-top:8px;font-weight:700}
+.sum b{white-space:nowrap}
+.sv{display:grid;grid-template-columns:minmax(0,1fr) 5em;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+.sv:last-of-type{border:0}
+.sv .nm{font-weight:700;display:flex;justify-content:space-between}
+.sv .nm b{font-weight:600;color:var(--mute);white-space:nowrap}
+input[type=range]{appearance:none;-webkit-appearance:none;background:transparent;border:0;padding:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--tan)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--tan)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--brown);border:3px solid var(--card)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--brown);border:3px solid var(--card)}
+.meter{height:10px;border-radius:5px;background:var(--tan);margin:12px 0 0;overflow:hidden}
+.meter div{height:100%;background:var(--brown);transition:width .4s ease}
+.meter.over div{background:var(--warn)}
+.ar{display:grid;grid-template-columns:minmax(0,1fr) 7.5em;gap:8px;align-items:center;margin-bottom:8px}
+.ar span{display:flex;align-items:center;font-weight:700}
+.ar small{display:block;font-weight:500;font-size:12px;color:var(--mute)}
+.xl{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.xl small{display:block;color:var(--mute)}
+.xl b{white-space:nowrap}
+.xf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.xf .full{grid-column:1/-1}
+.warn{color:var(--warn);font-weight:700;font-size:14px;margin:0 0 10px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 12px}
+.up{color:var(--good);font-weight:700}
+.dn{color:var(--warn);font-weight:700}
+.title{font-size:clamp(24px,7vw,30px);font-weight:800;line-height:1.12;letter-spacing:-.02em;margin:16px 0 6px;text-wrap:balance}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--tan);border-radius:12px;padding:3px;margin:12px 0}
+.seg button{min-height:40px;border:0;border-radius:10px;background:none;font:700 14px "Plus Jakarta Sans",system-ui,sans-serif;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.fig{position:relative;height:300px;margin:4px -4px 0}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+svg text{font:600 12px "Plus Jakarta Sans",system-ui,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin:4px 0 0}
+.key span{display:flex;align-items:center}
+.key s{display:inline-block;width:18px;border-top:2px dashed var(--brown);margin-right:6px;text-decoration:none}
+.read{position:absolute;top:4px;left:48px;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;font-size:13px;pointer-events:none;display:none;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px #0002}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:12px}
+.tile .nm{font-size:13px;font-weight:700;display:flex;align-items:center}
+.tile b{display:block;font-size:22px;font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+.tile small{display:block;font-size:12px;color:var(--mute)}
+.tile label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--mute);margin-top:8px}
+.tile label input{width:4.6em;min-height:36px;padding:4px 8px}
+.tile.tot{background:var(--hero);color:#fff8f0;border:0}
+.tile.tot small{color:#fff8f0;opacity:.8}
+.gr{padding:10px 0;border-bottom:1px solid var(--rule)}
+.gr:last-child{border:0}
+.gh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.gh span{display:flex;align-items:center}
+.gh label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);font-weight:600}
+.gh input{width:7em;min-height:40px}
+.gbar{height:12px;border-radius:6px;background:var(--tan);margin:8px 0 4px;overflow:hidden}
+.gbar div{height:100%;transition:width .4s ease}
+.gr small{font-size:13px;color:var(--mute)}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:2px;background:var(--rule)}
+.ver{position:relative}
+.ver::before{content:"";position:absolute;left:-21px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--brown);border:3px solid var(--bg)}
+.ver h3{margin:0;font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:12px;font-weight:700;background:var(--tan);color:var(--brown);border-radius:20px;padding:2px 10px;white-space:nowrap}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;font-size:14px;margin:10px 0;font-variant-numeric:tabular-nums}
+.kv span:nth-child(3n+2),.kv span:nth-child(3n){text-align:right;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 4px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mute)}
+tr.chg td{background:var(--tan);font-weight:700}
+tr.fc td{color:var(--mute)}
+.set p{font-size:14px;margin:0 0 10px}
+.set ol{font-size:14px;padding-left:20px;margin:6px 0 10px}
+.status{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 10px;background:var(--tan);color:var(--brown)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:480px}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;color:var(--mute);text-decoration:none;font-size:12px;font-weight:700;min-height:56px}
+.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{color:var(--brown)}
+.lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.lk{width:100%;max-width:320px;text-align:center}
+.lk .badge{width:72px;height:72px;border-radius:20px;background:var(--hero);color:#fff8f0;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 12px;font-weight:800;line-height:1}
+.lk .badge small{font-size:12px;opacity:.85}
+.lk .badge b{font-size:22px}
+.lk p{margin:0 0 16px;font-weight:700;min-height:1.5em}
+.dots{display:flex;justify-content:center;gap:16px;margin-bottom:24px}
+.dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--brown)}
+.dots i.on{background:var(--brown)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center}
+.pad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--tan);color:var(--ink);font:700 26px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.pad button.blank{visibility:hidden}
+.pad button.del{background:none;font-size:15px}
+.link{background:none;border:0;color:var(--brown);font:700 15px "Plus Jakarta Sans",system-ui,sans-serif;margin-top:16px;min-height:44px;cursor:pointer}
+.modal{position:fixed;inset:0;z-index:30;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.mbox{width:100%;max-width:448px;background:var(--card);border-radius:18px;padding:18px}
+.mbox .warn:empty{display:none}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.split div,.meter div,.gbar div{transition:none}.dots.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="lock" id="lock" hidden>
+ <div class="lk"><div class="badge"><small>MY</small><b>2116</b></div><p id="lkMsg">Enter your PIN</p><div class="dots" id="dots"></div><div class="pad" id="pad"></div><button class="link" id="lkCancel" hidden>Cancel</button><button class="link" id="lkForgot">Forgot PIN?</button></div>
+</div>
+<div class="modal" id="modal" hidden></div>
+
+<div class="app" id="app">
+ <div class="bar"><p class="brand">MY 2116</p><span id="pageTitle">Budget</span></div>
+
+ <section id="budget">
+  <div class="stepper"><button class="icon" id="prev" aria-label="Previous month">‹</button><b id="selName"></b><button class="icon" id="next" aria-label="Next month">›</button></div>
+  <div class="hero"><span>Net pay this month</span><span class="big" id="kNet"></span><div class="split" id="split"></div><div class="legend" id="legend"></div></div>
+  <p class="warn" id="warn" hidden></p>
+  <div id="actBox"></div>
+  <div class="card"><h2>One-off money</h2><p class="note" id="xNote" style="margin-top:-6px"></p><div id="xList"></div>
+   <div class="xf"><input class="full" id="xo-note" placeholder="What is it? e.g. Bonus" aria-label="One-off description"><input id="xo-amt" type="number" inputmode="decimal" step="0.01" placeholder="RM" aria-label="One-off amount"><select id="xo-cat" aria-label="Goes to"></select><button class="btn full" id="addX">Add one-off</button></div></div>
+  <div id="lockBox"></div>
+  <fieldset id="edit">
+   <div class="card"><h2>Salary</h2>
+    <label class="lbl" for="gross">Gross salary (RM)</label><input id="gross" type="number" inputmode="decimal" step="0.01">
+    <span class="lbl" style="margin:14px 0 6px">Fixed deductions</span><div id="ded"></div>
+    <button class="btn ghost add" id="addDed">Add deduction</button>
+    <div class="sum"><span>Net pay</span><b id="netSum"></b></div></div>
+   <div class="card"><h2>Savings %</h2><div id="sav"></div>
+    <div class="sum"><span>Expenses get <span id="expPct"></span></span><b id="expAmt"></b></div></div>
+   <div class="card"><h2>Expenses</h2>
+    <div class="row e lbl" style="margin-bottom:4px"><span>Item</span><span style="text-align:right">RM</span><span style="text-align:right">%</span><span></span></div>
+    <div id="exp"></div><button class="btn ghost add" id="addExp">Add expense</button>
+    <div class="meter" id="meter"><div></div></div>
+    <div class="sum"><span>Balance</span><b id="bal"></b></div>
+    <p class="note" style="margin-bottom:0">Spent <b id="spent"></b> of <b id="budgetAmt"></b></p></div>
+  </fieldset>
+  <div id="rmBox"></div>
+ </section>
+
+ <section id="forecast" hidden>
+  <p class="title" id="fTitle"></p>
+  <p class="note" id="fLede"></p>
+  <div class="seg" id="horizon"></div>
+  <div class="fig"><svg id="chart" role="img" aria-label="Savings growth by category"></svg><div class="read" id="read"></div></div>
+  <div class="key" id="key"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="card"><h2>Goals</h2><div id="goals"></div></div>
+ </section>
+
+ <section id="record" hidden>
+  <p class="title">Every plan you have used</p>
+  <p class="note">Each change starts in its month. Months before it keep the old numbers.</p>
+  <div class="tl" id="tl"></div>
+  <div class="card"><h2>Month by month</h2><p class="note" style="margin-top:-6px">Shaded rows have a plan change. Grey rows are still to come. * includes one-off money.</p>
+   <table id="tbl"></table></div>
+ </section>
+
+ <section id="settings" hidden>
+  <div class="card set" style="margin-top:14px"><h2>PIN lock</h2><div id="pinBox"></div></div>
+  <div class="card set"><h2>Put MY 2116 on your phone</h2><div id="instBox"></div>
+   <p><b>Android (Chrome):</b></p><ol><li>Open the app link in Chrome.</li><li>Tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol>
+   <p><b>iPhone (Safari):</b></p><ol><li>Open the app link in Safari.</li><li>Tap the Share button, then <b>Add to Home Screen</b>.</li></ol></div>
+  <div class="card set"><h2>Google sync</h2><div id="gBox"></div></div>
+  <div class="card set"><h2>Your data</h2><p>Your numbers are saved on this device, and on Google only if sync is on. Clearing removes them from this device.</p><button class="btn red" id="reset">Clear all data on this device</button></div>
+ </section>
+</div>
+
+<div class="tabs"><nav>
+ <a href="#budget" id="t-budget"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h2M3 10h18M7 6V4h10v2"/></svg>Budget</a>
+ <a href="#forecast" id="t-forecast"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16l4-5 4 3 6-8"/></svg>Forecast</a>
+ <a href="#record" id="t-record"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Record</a>
+ <a href="#settings" id="t-settings"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Settings</a>
+</nav></div>
+
+<script>
+{
+const K='my2116-v1',PK='my2116-pin';
+const now=new Date(),TODAY=now.getFullYear()*12+now.getMonth();
+const KEYS=['invest','insurance','future'];
+/* Google sync: paste the Firebase web config here. null = sync off. */
+const FIREBASE_CONFIG=null;
+const base={from:TODAY,gross:0,ded:[['Tithe',0],['Car',0],['House use',0]],sav:[{k:'invest',n:'Invest',p:20},{k:'insurance',n:'Insurance',p:10},{k:'future',n:'Future',p:5}],exp:[['Eat',0],['Toll',0],['Petrol',0],['Phone',0],['Others',0]]};
+const fresh=()=>({v:[JSON.parse(JSON.stringify(base))],ret:{invest:0,insurance:0,future:0},months:24,act:{},extra:[],goal:{invest:0,insurance:0,future:0},updated:0});
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const VK='my2116-vault',SK='my2116-sync';
+let S=null,pinKey=null,sync=null;/* sync={uid,salt,key(b64)} */
+const norm=()=>{if(!S||!Array.isArray(S.v)||!S.v.length)S=fresh();S.act=S.act||{};S.extra=S.extra||[];S.goal=S.goal||{invest:0,insurance:0,future:0};S.ret=S.ret||{invest:0,insurance:0,future:0};S.months=S.months||24;S.updated=S.updated||0};
+if(!store.get(VK)){try{S=JSON.parse(store.get(K))}catch(e){S=null}try{sync=JSON.parse(store.get(SK))}catch(e){sync=null}}
+norm();
+/* ---------- crypto ---------- */
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const derive=async(secret,salt,iter)=>{const m=await crypto.subtle.importKey('raw',enc.encode(secret),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},m,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])};
+const seal=async(key,obj)=>{const iv=rnd(12),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(obj)));return{iv:b64(iv),ct:b64(ct)}};
+const open_=async(key,box)=>JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(box.iv)},key,unb64(box.ct))));
+const rawKey=async k=>b64(await crypto.subtle.exportKey('raw',k));
+const fromRaw=s=>crypto.subtle.importKey('raw',unb64(s),{name:'AES-GCM'},false,['encrypt','decrypt']);
+const PIN_ITER=600000,SYNC_ITER=600000;
+let saveT=0,pushT=0;
+const writeLocal=async()=>{if(pinKey){const v=JSON.parse(store.get(VK));const box=await seal(pinKey,{S,sync});store.set(VK,JSON.stringify({salt:v.salt,...box}))}else{store.set(K,JSON.stringify(S));if(sync)store.set(SK,JSON.stringify(sync));else store.del(SK)}};
+const save=(fromRemote)=>{if(!fromRemote)S.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(writeLocal,300);if(!fromRemote&&sync&&window.cloudPush){clearTimeout(pushT);pushT=setTimeout(()=>window.cloudPush(),2000)}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rm=v=>(v<0?'-':'')+'RM '+Math.abs(v).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const rm0=v=>(v<0?'-':'')+'RM '+Math.abs(Math.round(v)).toLocaleString('en-MY');
+const kfmt=v=>v>=1000?(v/1000).toFixed(v%1000?1:0)+'k':String(Math.round(v));
+const mName=(i,short)=>new Date(Math.floor(i/12),i%12,1).toLocaleDateString('en-GB',short?{month:'short',year:'2-digit'}:{month:'long',year:'numeric'});
+const col={invest:'var(--brown)',insurance:'var(--ins)',future:'var(--fut)'};
+const sortV=()=>S.v.sort((a,b)=>a.from-b.from);
+const start=()=>S.v[0].from;
+const verAt=i=>{let v=S.v[0];for(const x of S.v)if(x.from<=i)v=x;return v};
+const net=v=>v.gross-v.ded.reduce((a,d)=>a+(+d[1]||0),0);
+const savPct=v=>v.sav.reduce((a,s)=>a+(+s.p||0),0);
+const catName=k=>(S.v[0].sav.find(s=>s.k===k)||{n:k}).n;
+const planAt=i=>{const v=verAt(i),n=net(v),o={};v.sav.forEach(s=>o[s.k]=n*(+s.p||0)/100);return{n,o}};
+const extraAt=(i,k)=>S.extra.reduce((a,x)=>a+(x.i===i&&(!k||x.k===k)?(+x.amt||0):0),0);
+let sel=Math.max(TODAY,start());
+const cur=()=>verAt(sel);
+
+const sim=(N,useAct=true)=>{const st=start(),b={invest:0,insurance:0,future:0},bal={invest:[0],insurance:[0],future:[0]},rows=[];
+ for(let j=0;j<N;j++){const i=st+j,{n,o}=planAt(i),a=S.act[i];let plan=0,real=0;const has=!!a&&KEYS.some(k=>a[k]!=null);
+  KEYS.forEach(k=>{const p=o[k]||0,ex=extraAt(i,k),r=a&&a[k]!=null?+a[k]:p;plan+=p+ex;real+=r+ex;b[k]=b[k]*(1+(+S.ret[k]||0)/1200)+(useAct?r:p)+ex;bal[k].push(b[k])});
+  rows.push({i,n,plan,act:has?real:null,ex:extraAt(i),tot:KEYS.reduce((s,k)=>s+b[k],0),chg:j>0&&verAt(i).from===i})}
+ return{bal,rows,N,st}};
+
+/* ---------- Budget ---------- */
+const renderBudget=()=>{
+ const v=cur(),locked=v.from!==sel,first=v===S.v[0];
+ $('selName').innerHTML=`${esc(mName(sel))}<small>${locked?'Using plan from '+esc(mName(v.from,true)):(first?'Starting plan':'Change starts this month')}</small>`;
+ $('prev').disabled=sel<=start();$('next').disabled=sel>=start()+119;
+ $('lockBox').innerHTML=locked?`<div class="lockbox"><p>Got an increment or a change in ${esc(mName(sel))}? Make a change here. Months before it keep their old numbers.</p><button class="btn" id="mkChange">Change plan from ${esc(mName(sel,true))}</button></div>`:'';
+ $('edit').disabled=locked;
+ $('rmBox').innerHTML=!locked&&!first?`<button class="btn red" id="rmChange">Remove this change</button>`:'';
+ $('gross').value=v.gross;
+ $('ded').innerHTML=v.ded.map((d,i)=>`<div class="row"><input id="ded-${i}-n" data-l="ded" data-i="${i}" data-f="0" value="${esc(d[0])}" aria-label="Deduction name"><input id="ded-${i}-v" type="number" inputmode="decimal" step="0.01" data-l="ded" data-i="${i}" data-f="1" value="${+d[1]||0}" aria-label="${esc(d[0])} amount"><button class="x" data-del="ded" data-i="${i}" aria-label="Remove ${esc(d[0])}">×</button></div>`).join('');
+ $('exp').innerHTML=v.exp.map((d,i)=>`<div class="row e"><input id="exp-${i}-n" data-l="exp" data-i="${i}" data-f="0" value="${esc(d[0])}" aria-label="Expense name"><input id="exp-${i}-v" type="number" inputmode="decimal" step="0.01" data-l="exp" data-i="${i}" data-f="1" value="${+d[1]||0}" aria-label="${esc(d[0])} amount"><span class="pct" id="ep-${i}"></span><button class="x" data-del="exp" data-i="${i}" aria-label="Remove ${esc(d[0])}">×</button></div>`).join('');
+ $('sav').innerHTML=v.sav.map((s,i)=>`<div class="sv"><label class="nm" for="sp-${i}"><span><i class="dot" style="background:${col[s.k]}"></i>${esc(s.n)}</span><b id="sa-${i}"></b></label><span></span><input id="sp-${i}" type="range" min="0" max="60" step="1" value="${s.p}" data-s="${i}" aria-label="${esc(s.n)} slider"><input id="sn-${i}" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${s.p}" data-s="${i}" aria-label="${esc(s.n)} percent"></div>`).join('');
+ $('xo-cat').innerHTML=KEYS.map(k=>`<option value="${k}">${esc(catName(k))}</option>`).join('');
+ renderAct();renderExtra();calc();
+};
+
+const renderAct=()=>{
+ if(sel>TODAY){$('actBox').innerHTML='';return}
+ const {o}=planAt(sel),a=S.act[sel]||{};
+ $('actBox').innerHTML=`<div class="card"><h2>Saved in ${esc(mName(sel))}</h2><p class="note" id="actSt" style="margin-top:-6px"></p>`+KEYS.map(k=>`<div class="ar"><span><i class="dot" style="background:${col[k]}"></i><span style="display:block">${esc(catName(k))}<small>Plan ${rm(o[k]||0)}</small></span></span><input id="ac-${k}" data-a="${k}" type="number" inputmode="decimal" step="0.01" placeholder="${(o[k]||0).toFixed(2)}" value="${a[k]!=null?a[k]:''}" aria-label="Actual ${esc(catName(k))}"></div>`).join('')+`<div class="two"><button class="btn" id="actSame">Same as plan</button><button class="btn line" id="actClr">Clear</button></div></div>`;
+ actStatus();
+};
+const actStatus=()=>{const e=$('actSt');if(!e)return;const {o}=planAt(sel),a=S.act[sel];
+ if(!a||!KEYS.some(k=>a[k]!=null)){e.textContent='Not recorded yet. Type what you really put in, or tap Same as plan.';return}
+ const plan=KEYS.reduce((s,k)=>s+(o[k]||0),0),real=KEYS.reduce((s,k)=>s+(a[k]!=null?+a[k]:o[k]||0),0),d=real-plan;
+ e.innerHTML=`Recorded ${rm(real)}. `+(Math.abs(d)<.5?'<span class="up">On plan.</span>':`<span class="${d>0?'up':'dn'}">${d>0?'Ahead':'Short'} by ${rm(Math.abs(d))}.</span>`)};
+
+const renderExtra=()=>{
+ $('xNote').textContent=`Bonus, ang pao or a withdrawal in ${mName(sel,true)}. Use a minus amount for money taken out. Your monthly plan stays the same.`;
+ const list=S.extra.map((x,ix)=>({...x,ix})).filter(x=>x.i===sel);
+ $('xList').innerHTML=list.length?list.map(x=>`<div class="xl"><span>${esc(x.note||'One-off')}<small>to ${esc(catName(x.k))}</small></span><b class="${x.amt<0?'dn':''}">${rm(+x.amt)}</b><button class="x" data-xdel="${x.ix}" aria-label="Remove ${esc(x.note||'one-off')}">×</button></div>`).join(''):'';
+};
+
+const calc=()=>{
+ const v=cur(),n=net(v),sp=savPct(v),expP=100-sp,expB=n*Math.max(0,expP)/100;
+ const spent=v.exp.reduce((a,d)=>a+(+d[1]||0),0),bal=expB-spent;
+ $('kNet').textContent=v.gross?rm(n):'Type your salary';$('netSum').textContent=rm(n);
+ const parts=v.sav.map(s=>({n:s.n,c:col[s.k],p:+s.p||0})).concat([{n:'Expenses',c:'var(--exp)',p:Math.max(0,expP)}]);
+ const tot=parts.reduce((a,p)=>a+p.p,0)||1;
+ $('split').innerHTML=parts.map(p=>`<div style="flex-basis:calc(${p.p/tot*100}% - 3px);background:${p.c}"></div>`).join('');
+ $('legend').innerHTML=parts.map(p=>`<div><i style="background:${p.c}"></i>${esc(p.n)} ${p.p}%<b>${rm(n*p.p/100)}</b></div>`).join('');
+ const w=$('warn');w.hidden=expP>=0;w.textContent=`Savings add up to ${sp}%, more than 100% of net pay.`;
+ v.sav.forEach((s,i)=>{$('sa-'+i).textContent=rm(n*(+s.p||0)/100)});
+ $('expPct').textContent=Math.max(0,expP)+'%';$('expAmt').textContent=rm(expB);
+ v.exp.forEach((d,i)=>{$('ep-'+i).textContent=expB?((+d[1]||0)/expB*100).toFixed(1)+'%':'–'});
+ $('spent').textContent=rm(spent);$('budgetAmt').textContent=rm(expB);$('bal').textContent=rm(bal);$('bal').style.color=bal<0?'var(--warn)':'';
+ const m=$('meter');m.classList.toggle('over',bal<0);m.firstElementChild.style.width=Math.min(100,expB?spent/expB*100:100)+'%';
+ if(sel<=TODAY){KEYS.forEach(k=>{const e=$('ac-'+k);if(e)e.placeholder=(planAt(sel).o[k]||0).toFixed(2)});actStatus()}
+};
+
+/* ---------- Forecast ---------- */
+const renderForecast=()=>{
+ const r=sim(S.months),N=r.N,last=r.rows[N-1];
+ const paid=r.rows.reduce((a,x)=>a+(x.act!=null?x.act:x.plan),0),chg=S.v.filter(v=>v.from>r.st&&v.from<r.st+N).length;
+ $('fTitle').textContent=`By end of ${mName(r.st+N-1)} you will have ${rm0(last.tot)} saved`;
+ $('fLede').textContent=`From ${mName(r.st)}. You pay in ${rm0(paid)}`+(last.tot-paid>1?`, and returns add about ${rm0(last.tot-paid)}.`:'.')+(chg?` Includes ${chg} plan change${chg>1?'s':''}.`:'');
+ $('horizon').innerHTML=[12,24,36,60].map(h=>`<button data-h="${h}" aria-pressed="${S.months===h}">${h/12} yr${h>12?'s':''}</button>`).join('');
+ const {o}=planAt(Math.max(TODAY,r.st));
+ $('tiles').innerHTML=KEYS.map(k=>`<div class="tile"><div class="nm"><i class="dot" style="background:${col[k]}"></i>${esc(catName(k))}</div><b>${rm0(r.bal[k][N])}</b><small>${rm(o[k]||0)} a month now</small><label for="sr-${k}">Return %/yr<input id="sr-${k}" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="${+S.ret[k]||0}" data-r="${k}"></label></div>`).join('')
+  +`<div class="tile tot"><div class="nm">Total</div><b>${rm0(last.tot)}</b><small>${rm(KEYS.reduce((s,k)=>s+(o[k]||0),0))} a month now</small></div>`;
+ $('goals').innerHTML=KEYS.map(k=>`<div class="gr"><div class="gh"><span><i class="dot" style="background:${col[k]}"></i>${esc(catName(k))}</span><label for="g-${k}">Goal RM<input id="g-${k}" data-g="${k}" type="number" inputmode="decimal" step="100" value="${+S.goal[k]||''}" placeholder="0"></label></div><div class="gbar"><div id="gb-${k}" style="background:${col[k]}"></div></div><small id="gt-${k}"></small></div>`).join('');
+ updGoals();draw();
+};
+const updGoals=()=>{const r=sim(120),jn=Math.max(0,Math.min(120,TODAY-r.st+1));
+ KEYS.forEach(k=>{const g=+S.goal[k]||0,nowB=r.bal[k][jn],bar=$('gb-'+k),t=$('gt-'+k);if(!bar)return;
+  if(!g){bar.style.width='0';t.textContent='Set a goal to see when you reach it.';return}
+  bar.style.width=Math.min(100,Math.max(0,nowB/g*100))+'%';
+  if(nowB>=g){t.innerHTML=`<span class="up">Reached.</span> ${rm0(nowB)} of ${rm0(g)}.`;return}
+  const j=r.bal[k].findIndex(v=>v>=g);
+  t.textContent=`${rm0(nowB)} of ${rm0(g)} by end of ${mName(TODAY,true)}. `+(j>0?`Reached in ${mName(r.st+j-1)}, ${j-jn} months from now.`:'Not reached within 10 years at this rate.')})};
+
+const nice=v=>{if(v<=0)return 1000;const p=10**Math.floor(Math.log10(v)),f=v/p;return(f<=1?1:f<=2?2:f<=4?4:f<=5?5:f<=8?8:10)*p};
+const svg=$('chart');let geo=null;
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W||$('forecast').hidden)return;
+ const r=sim(S.months),pl=sim(S.months,false),N=r.N,L=40,R=12,T=22,B=26,iw=W-L-R,ih=H-T-B;
+ const tot=r.bal.invest.map((_,j)=>KEYS.reduce((a,k)=>a+r.bal[k][j],0)),ptot=pl.bal.invest.map((_,j)=>KEYS.reduce((a,k)=>a+pl.bal[k][j],0));
+ const diff=tot.some((v,j)=>Math.abs(v-ptot[j])>1),max=nice(Math.max(tot[N],ptot[N],...tot)*1.04);
+ const x=j=>L+j/N*iw,y=v=>T+ih-Math.max(0,v)/max*ih;let out='';
+ for(let k=0;k<=4;k++){const yy=y(max*k/4);out+=`<line x1="${L}" x2="${L+iw}" y1="${yy}" y2="${yy}" stroke="var(--rule)"/><text x="${L-6}" y="${yy+4}" text-anchor="end">${kfmt(max*k/4)}</text>`}
+ const lo=tot.map(()=>0);
+ KEYS.forEach(k=>{const hi=r.bal[k].map((v,j)=>lo[j]+Math.max(0,v));out+=`<polygon fill="${col[k]}" points="${hi.map((v,j)=>x(j)+','+y(v)).join(' ')} ${lo.map((v,j)=>x(j)+','+y(v)).reverse().join(' ')}"/>`;hi.forEach((v,j)=>lo[j]=v)});
+ out+=`<polyline fill="none" stroke="var(--ink)" stroke-width="1.5" points="${tot.map((v,j)=>x(j)+','+y(v)).join(' ')}"/>`;
+ if(diff)out+=`<polyline fill="none" stroke="var(--brown)" stroke-width="2" stroke-dasharray="5 4" points="${ptot.map((v,j)=>x(j)+','+y(v)).join(' ')}"/>`;
+ S.v.forEach(v=>{const j=v.from-r.st;if(j>0&&j<N){const xx=x(j);out+=`<line x1="${xx}" x2="${xx}" y1="${T-6}" y2="${T+ih}" stroke="var(--ink)" stroke-dasharray="2 3"/><text x="${xx}" y="${T-8}" text-anchor="middle">${esc(mName(v.from,true))}</text>`}});
+ const step=Math.ceil(N/4);for(let j=0;j<=N;j+=step)out+=`<text x="${x(j)}" y="${H-6}" text-anchor="${j===0?'start':j+step>N?'end':'middle'}">${esc(mName(r.st+j,true))}</text>`;
+ out+=`<line x1="${L}" x2="${L+iw}" y1="${T+ih}" y2="${T+ih}" stroke="var(--ink)"/><line id="hair" y1="${T}" y2="${T+ih}" stroke="var(--ink)" visibility="hidden"/>`;
+ svg.innerHTML=out;geo={L,iw,N,x,r,tot,ptot,diff};
+ $('key').innerHTML=KEYS.map(k=>`<span><i class="dot" style="background:${col[k]}"></i>${esc(catName(k))}</span>`).join('')+(diff?'<span><s></s>Original plan</span>':'')+(S.v.length>1?'<span>Dotted line: plan change</span>':'');
+};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+const hideRead=()=>{$('read').style.display='none';const h=$('hair');if(h)h.setAttribute('visibility','hidden')};
+svg.addEventListener('pointermove',e=>{if(!geo)return;const b=svg.getBoundingClientRect(),j=Math.round((e.clientX-b.left-geo.L)/geo.iw*geo.N);if(j<1||j>geo.N){hideRead();return}
+ const h=$('hair');h.setAttribute('x1',geo.x(j));h.setAttribute('x2',geo.x(j));h.setAttribute('visibility','visible');
+ const rd=$('read'),bl=geo.r.bal;rd.style.display='block';rd.style.left=(geo.x(j)>b.width/2?8:b.width-180)+'px';
+ rd.innerHTML=`<b>End of ${esc(mName(geo.r.st+j-1,true))}</b><br>`+KEYS.map(k=>`${esc(catName(k))} ${rm0(bl[k][j])}`).join('<br>')+`<br><b>Total ${rm0(geo.tot[j])}</b>`+(geo.diff?`<br>Plan ${rm0(geo.ptot[j])}`:'')});
+svg.addEventListener('pointerleave',hideRead);
+
+/* ---------- Record ---------- */
+const renderRecord=()=>{
+ $('tl').innerHTML=S.v.map((v,i)=>{const p=S.v[i-1],n=net(v);
+  const diff=(a,b)=>!p||Math.abs(a-b)<.005?'':`<span class="${a>b?'up':'dn'}">${a>b?'+':'−'}${rm(Math.abs(a-b))}</span>`;
+  const rows=[['Gross',v.gross,p&&p.gross],['Net pay',n,p&&net(p)]].concat(v.sav.map((s,k)=>[`${s.n} ${s.p}%`,n*s.p/100,p&&net(p)*p.sav[k].p/100]));
+  return`<div class="ver card"><h3>From ${esc(mName(v.from))}<span class="tag">${i===0?'Start':v.sample?'Example change':'Change'}</span></h3><div class="kv">${rows.map(r=>`<span>${esc(r[0])}</span><span>${rm(r[1])}</span><span>${diff(r[1],r[2])}</span>`).join('')}</div>${v.sample?'<p class="note">Example increment to show how changes work. Open it and remove it when you like.</p>':''}<button class="btn ghost" data-go="${v.from}">Open this plan</button></div>`}).join('');
+ const r=sim(Math.max(S.months,TODAY-start()+1));
+ $('tbl').innerHTML=`<thead><tr><th>Month</th><th>Plan</th><th>Actual</th><th>So far</th></tr></thead><tbody>`+r.rows.map(x=>`<tr class="${x.chg?'chg':x.i>TODAY?'fc':''}"><td>${esc(mName(x.i,true))}${x.ex?' *':''}</td><td>${rm0(x.plan)}</td><td>${x.act==null?'–':`<span class="${x.act+.5<x.plan?'dn':x.act-.5>x.plan?'up':''}">${rm0(x.act)}</span>`}</td><td>${rm0(x.tot)}</td></tr>`).join('')+'</tbody>';
+};
+
+/* ---------- Settings + PIN ---------- */
+let pinMode=null,entry='',firstPin='',rmArm=false,resetArm=false,instEvt=null,busy=false;
+const pinData=()=>{try{return JSON.parse(store.get(VK))}catch(e){return null}};
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k===''?'<button class="blank" tabindex="-1" aria-hidden="true"></button>':`<button data-k="${k}" class="${k==='del'?'del':''}" aria-label="${k==='del'?'Delete':k}">${k==='del'?'Delete':k}</button>`).join('');
+const dots=()=>{$('dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<entry.length?'on':''}"></i>`).join('')};
+const showPad=(mode,msg)=>{pinMode=mode;entry='';$('lock').hidden=false;$('app').setAttribute('aria-hidden','true');$('lkMsg').textContent=msg;$('lkCancel').hidden=mode==='unlock';$('lkForgot').hidden=mode!=='unlock';dots()};
+const hidePad=()=>{pinMode=null;entry='';$('lock').hidden=true;$('app').removeAttribute('aria-hidden')};
+const shake=msg=>{$('lkMsg').textContent=msg;entry='';dots();const d=$('dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')};
+const pinDone=async()=>{busy=true;
+ try{
+ if(pinMode==='unlock'){$('lkMsg').textContent='Checking…';const p=pinData();
+  try{const key=await derive(entry,unb64(p.salt),PIN_ITER),data=await open_(key,p);
+   const first=!pinKey;pinKey=key;
+   if(first){S=data.S;sync=data.sync||null;norm();sel=Math.max(TODAY,start());route();window.cloudStart&&window.cloudStart()}
+   hidePad()}catch(e){shake('Wrong PIN. Try again.')}}
+ else if(pinMode==='set1'){firstPin=entry;pinMode='set2';entry='';$('lkMsg').textContent='Enter the same PIN again';dots()}
+ else if(pinMode==='set2'){if(entry!==firstPin){pinMode='set1';shake('PINs did not match. Enter a new PIN.');return}
+  $('lkMsg').textContent='Locking your data…';
+  const salt=rnd(16),key=await derive(entry,salt,PIN_ITER),box=await seal(key,{S,sync});
+  if(store.set(VK,JSON.stringify({salt:b64(salt),...box}))){pinKey=key;store.del(K);store.del(SK)}
+  hidePad();renderSettings()}
+ }finally{busy=false}};
+const press=k=>{if(!pinMode||busy)return;if(k==='del')entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;dots();if(entry.length===4)setTimeout(pinDone,120)};
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)press(b.dataset.k)});
+document.addEventListener('keydown',e=>{if(!pinMode)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('del')});
+$('lkCancel').addEventListener('click',hidePad);
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&pinData()&&Date.now()-hiddenAt>60000&&!pinMode)showPad('unlock','Enter your PIN')});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;renderSettings()});
+
+const renderSettings=()=>{const has=!!pinData();
+ $('pinBox').innerHTML=has?`<p><span class="status">On</span></p><p>Your data on this phone is encrypted with your PIN. The app asks for it when it opens, and again after 1 minute away.</p><div class="stackb"><button class="btn" id="lockNow">Lock now</button><div class="two" style="margin-top:8px"><button class="btn line" id="chgPin">Change PIN</button><button class="btn red" id="rmPin">${rmArm?'Tap again to remove':'Remove PIN'}</button></div></div>`
+  :`<p><span class="status">Off</span></p><p>Set a 4-digit PIN. Your data on this phone is then encrypted and the app asks for the PIN every time it opens.</p><button class="btn" id="setPin">Set PIN</button>`;
+ $('instBox').innerHTML=instEvt?'<button class="btn" id="install" style="margin-bottom:12px">Install MY 2116</button>':'';
+ $('reset').textContent=resetArm?'Tap again to clear everything':'Clear all data';
+ window.renderCloud&&window.renderCloud();
+};
+/* ---------- modal ---------- */
+const ask=(title,text,fields,okLabel)=>new Promise(res=>{const m=$('modal');
+ m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 id="mT">${esc(title)}</h2><p class="note">${esc(text)}</p>${fields.map((f,i)=>`<label class="lbl" for="mf${i}">${esc(f)}</label><input id="mf${i}" type="password" autocomplete="off" style="margin-bottom:10px">`).join('')}<p class="warn" id="mErr"></p><div class="two"><button class="btn line" id="mNo">Cancel</button><button class="btn" id="mOk">${esc(okLabel)}</button></div></div>`;
+ m.hidden=false;const f0=$('mf0');if(f0)f0.focus();
+ const done=v=>{m.hidden=true;m.innerHTML='';res(v)};
+ $('mNo').onclick=()=>done(null);
+ $('mOk').onclick=()=>done(fields.map((_,i)=>$('mf'+i).value));
+ m.onkeydown=e=>{if(e.key==='Enter')$('mOk').click();if(e.key==='Escape')done(null)}});
+const say=(title,text)=>new Promise(res=>{const m=$('modal');m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><h2>${esc(title)}</h2><p class="note">${esc(text)}</p><button class="btn" id="mOk">OK</button></div>`;m.hidden=false;$('mOk').onclick=()=>{m.hidden=true;res()}});
+/* ---------- Events ---------- */
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset,v=cur();
+ if(d.l)v[d.l][+d.i][+d.f]=d.f==='1'?(parseFloat(t.value)||0):t.value;
+ else if(d.s!==undefined){const x=Math.max(0,Math.min(100,parseFloat(t.value)||0));v.sav[+d.s].p=x;(t.type==='range'?$('sn-'+d.s):$('sp-'+d.s)).value=x}
+ else if(d.a){const a=S.act[sel]||(S.act[sel]={});if(t.value==='')delete a[d.a];else a[d.a]=parseFloat(t.value)||0;if(!KEYS.some(k=>a[k]!=null))delete S.act[sel];actStatus();save();return}
+ else if(d.r){S.ret[d.r]=parseFloat(t.value)||0;save();draw();updGoals();return}
+ else if(d.g){S.goal[d.g]=parseFloat(t.value)||0;save();updGoals();return}
+ else if(t.id==='gross')v.gross=parseFloat(t.value)||0;
+ else return;
+ calc();save()});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.closest('#lock'))return;const v=cur(),d=t.dataset;
+ if(d.del){v[d.del].splice(+d.i,1);renderBudget()}
+ else if(t.id==='addDed'){v.ded.push(['New deduction',0]);renderBudget();$('ded-'+(v.ded.length-1)+'-n').select()}
+ else if(t.id==='addExp'){v.exp.push(['New item',0]);renderBudget();$('exp-'+(v.exp.length-1)+'-n').select()}
+ else if(t.id==='prev'){sel--;renderBudget()}
+ else if(t.id==='next'){sel++;renderBudget()}
+ else if(t.id==='mkChange'){const c=JSON.parse(JSON.stringify(v));c.from=sel;delete c.sample;S.v.push(c);sortV();renderBudget();$('gross').focus()}
+ else if(t.id==='rmChange'){S.v=S.v.filter(x=>x!==v);renderBudget()}
+ else if(t.id==='actSame'){const {o}=planAt(sel);S.act[sel]={};KEYS.forEach(k=>S.act[sel][k]=Math.round((o[k]||0)*100)/100);renderAct()}
+ else if(t.id==='actClr'){delete S.act[sel];renderAct()}
+ else if(t.id==='addX'){const amt=parseFloat($('xo-amt').value);if(!amt){$('xo-amt').focus();return}S.extra.push({i:sel,k:$('xo-cat').value,amt,note:$('xo-note').value.trim()||'One-off'});$('xo-amt').value='';$('xo-note').value='';renderExtra()}
+ else if(d.xdel){S.extra.splice(+d.xdel,1);renderExtra()}
+ else if(d.h){S.months=+d.h;renderForecast()}
+ else if(d.go){sel=+d.go;location.hash='#budget';return}
+ else if(t.id==='setPin'||t.id==='chgPin'){rmArm=false;showPad('set1','Choose a 4-digit PIN');return}
+ else if(t.id==='lockNow'){showPad('unlock','Enter your PIN');return}
+ else if(t.id==='rmPin'){if(rmArm){pinKey=null;store.del(VK);writeLocal();rmArm=false}else rmArm=true;renderSettings();return}
+ else if(t.id==='install'){instEvt.prompt();instEvt=null;renderSettings();return}
+ else if(t.id==='reset'){if(resetArm){wipe();return}resetArm=true;renderSettings();return}
+ else if(t.id==='gIn'){cloudSignIn();return}
+ else if(t.id==='gOut'){cloudSignOut();return}
+ else if(t.id==='gNow'){cloudPull(true);return}
+ else return;
+ save()});
+
+const titles={budget:'Budget',forecast:'Forecast',record:'Record',settings:'Settings'};
+const route=()=>{const p=(location.hash||'#budget').slice(1),pg=titles[p]?p:'budget';
+ Object.keys(titles).forEach(k=>{$(k).hidden=k!==pg;const a=$('t-'+k);if(k===pg)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ $('pageTitle').textContent=titles[pg];window.scrollTo(0,0);
+ if(pg==='budget')renderBudget();else if(pg==='forecast')renderForecast();else if(pg==='record')renderRecord();else renderSettings()};
+window.addEventListener('hashchange',route);
+
+const wipe=()=>{try{fb&&fb.auth().signOut()}catch(e){}S=fresh();sync=null;pinKey=null;store.del(VK);store.del(K);store.del(SK);resetArm=false;sel=TODAY;hidePad();location.hash='#budget';route();renderSettings()};
+$('lkForgot').addEventListener('click',async()=>{const msg=FIREBASE_CONFIG?'This clears MY 2116 on this phone. Your data comes back when you sign in with Google and type your sync password. Without Google sync, the data on this phone is lost.':'This clears all MY 2116 data on this phone. Without the PIN it cannot be recovered.';
+ const m=$('modal');m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><h2>Forgot your PIN?</h2><p class="note">${esc(msg)}</p><div class="two"><button class="btn line" id="fNo">Cancel</button><button class="btn red" id="fYes">Clear this phone</button></div></div>`;m.hidden=false;
+ $('fNo').onclick=()=>{m.hidden=true};$('fYes').onclick=()=>{m.hidden=true;wipe()}});
+
+/* ---------- Google sync (Firebase) ---------- */
+let fb=null,user=null,cloudMsg='';
+const loadJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+const FBV='10.12.2';
+const cloudInit=async()=>{if(!FIREBASE_CONFIG)return false;if(fb)return true;
+ for(const m of ['app','auth','firestore'])await loadJs(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
+ fb=firebase;fb.initializeApp(FIREBASE_CONFIG);
+ fb.auth().onAuthStateChanged(u=>{user=u;renderCloud();if(!u)return;if(sync&&sync.uid===u.uid)cloudPull(false);else if(wantConnect)cloudConnect()});
+ try{await fb.auth().getRedirectResult()}catch(e){}
+ return true};
+let wantConnect=false,connecting=false;
+try{wantConnect=sessionStorage.getItem('my2116-connect')==='1';sessionStorage.removeItem('my2116-connect')}catch(e){}
+const docRef=()=>fb.firestore().collection('users').doc(user.uid);
+const cloudSignIn=async()=>{try{if(!await cloudInit())return;if(user)return cloudConnect();wantConnect=true;const p=new fb.auth.GoogleAuthProvider();
+ try{await fb.auth().signInWithPopup(p)}catch(e){if(/popup|operation-not-supported/.test(e.code||'')){try{sessionStorage.setItem('my2116-connect','1')}catch(x){}return fb.auth().signInWithRedirect(p)}throw e}}
+ catch(e){wantConnect=false;await say('Could not sign in',String(e.message||e))}};
+const cloudConnect=async()=>{if(!user||connecting)return;connecting=true;wantConnect=false;try{await cloudConnect_()}catch(e){await say('Google sync problem',String(e.message||e))}finally{connecting=false}};
+const cloudConnect_=async()=>{const snap=await docRef().get();
+ if(snap.exists){const d=snap.data();
+  for(;;){const v=await ask('Type your sync password','This is the password you chose when you first turned on Google sync.',['Sync password'],'Unlock');if(!v)return;
+   try{const key=await derive(v[0],unb64(d.salt),SYNC_ITER),data=await open_(key,d);
+    sync={uid:user.uid,salt:d.salt,key:await rawKey(key)};
+    if(!S.updated||(data.updated||0)>=S.updated){S=data;norm();sel=Math.max(TODAY,start())}
+    save(true);await writeLocal();if((S.updated||0)>(data.updated||0))await cloudPush();
+    route();renderSettings();await say('Google sync is on','Your data is now the same on every device where you sign in.');return}
+   catch(e){await say('Wrong sync password','That password does not open your saved data. Try again.')}}}
+ else{for(;;){const v=await ask('Choose a sync password','Your data is encrypted with this password before it leaves your phone. Google cannot read it. Use at least 8 characters and keep it safe: if you forget it, your synced data cannot be recovered.',['Sync password','Type it again'],'Turn on sync');if(!v)return;
+   if(v[0].length<8){await say('Too short','Use at least 8 characters.');continue}
+   if(v[0]!==v[1]){await say('Passwords do not match','Type the same password twice.');continue}
+   const salt=rnd(16),key=await derive(v[0],salt,SYNC_ITER);sync={uid:user.uid,salt:b64(salt),key:await rawKey(key)};
+   S.updated=S.updated||Date.now();await writeLocal();await cloudPush();renderSettings();await say('Google sync is on','Sign in with the same Google account and sync password on your other devices.');return}}};
+const cloudPush=async()=>{if(!fb||!user||!sync||sync.uid!==user.uid)return;try{const key=await fromRaw(sync.key),box=await seal(key,S);
+ await docRef().set({salt:sync.salt,iv:box.iv,ct:box.ct,updated:S.updated||Date.now(),v:1});cloudMsg='Saved to Google '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){cloudMsg='Could not save to Google. It will try again on your next change.'}renderCloud()};
+window.cloudPush=cloudPush;
+const cloudPull=async(manual)=>{if(!fb||!user||!sync||sync.uid!==user.uid)return;try{const snap=await docRef().get();if(!snap.exists){await cloudPush();return}
+ const d=snap.data();if((d.updated||0)>(S.updated||0)){const key=await fromRaw(sync.key);S=await open_(key,d);norm();save(true);route()}
+ else if((S.updated||0)>(d.updated||0))await cloudPush();
+ cloudMsg='Up to date '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){cloudMsg='Could not reach Google. Check your internet.'}renderCloud();if(manual)renderSettings()};
+const cloudSignOut=async()=>{sync=null;await writeLocal();try{await fb.auth().signOut()}catch(e){}cloudMsg='';renderSettings()};
+const renderCloud=()=>{const b=$('gBox');if(!b)return;
+ if(!FIREBASE_CONFIG){b.innerHTML='<p><span class="status">Not set up</span></p><p>Google sync has not been switched on for this app yet.</p>';return}
+ const on=user&&sync&&sync.uid===user.uid;
+ b.innerHTML=on?`<p><span class="status">On</span> ${esc(user.email||'')}</p><p>Your data is encrypted with your sync password before it goes to Google, so only you can read it.</p><p class="note">${esc(cloudMsg)}</p><div class="two"><button class="btn line" id="gNow">Sync now</button><button class="btn red" id="gOut">Sign out</button></div>`
+  :user?`<p><span class="status">Signed in</span> ${esc(user.email||'')}</p><p>Type your sync password to finish.</p><button class="btn" id="gIn">Continue</button>`
+  :`<p><span class="status">Off</span></p><p>Sign in with Google to keep the same data on your phone and computer. It is encrypted with a sync password only you know before it leaves this device.</p><button class="btn" id="gIn">Sign in with Google</button>`};
+window.renderCloud=renderCloud;
+window.cloudStart=()=>{if(FIREBASE_CONFIG&&sync)cloudInit().catch(()=>{})};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!pinMode)cloudPull(false)});
+
+sortV();route();
+if(pinData())showPad('unlock','Enter your PIN');else window.cloudStart();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
