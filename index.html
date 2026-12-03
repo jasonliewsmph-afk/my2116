@@ -183,7 +183,7 @@ tr.fc td{color:var(--mute)}
 </head>
 <body>
 <div class="lock" id="lock" hidden>
- <div class="lk"><div class="badge"><small>MY</small><b>2116</b></div><p id="lkMsg">Enter your PIN</p><div class="dots" id="dots"></div><div class="pad" id="pad"></div><button class="link" id="lkCancel" hidden>Cancel</button><button class="link" id="lkForgot">Forgot PIN?</button></div>
+ <div class="lk"><div class="badge"><small>MY</small><b>2116</b></div><p id="lkMsg">Enter your PIN</p><div class="dots" id="dots"></div><div class="pad" id="pad"></div><button class="btn" id="lkBio" style="margin-top:20px" hidden>Use fingerprint</button><button class="link" id="lkCancel" hidden>Cancel</button><button class="link" id="lkForgot">Forgot PIN?</button></div>
 </div>
 <div class="modal" id="modal" hidden></div>
 
@@ -429,25 +429,48 @@ const renderRecord=()=>{
 };
 
 /* ---------- Settings + PIN ---------- */
-let pinMode=null,entry='',firstPin='',rmArm=false,resetArm=false,instEvt=null,busy=false;
+let bioDropped=false,pinMode=null,entry='',firstPin='',rmArm=false,resetArm=false,instEvt=null,busy=false;
 const pinData=()=>{try{return JSON.parse(store.get(VK))}catch(e){return null}};
 $('pad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k===''?'<button class="blank" tabindex="-1" aria-hidden="true"></button>':`<button data-k="${k}" class="${k==='del'?'del':''}" aria-label="${k==='del'?'Delete':k}">${k==='del'?'Delete':k}</button>`).join('');
 const dots=()=>{$('dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<entry.length?'on':''}"></i>`).join('')};
-const showPad=(mode,msg)=>{pinMode=mode;entry='';$('lock').hidden=false;$('app').setAttribute('aria-hidden','true');$('lkMsg').textContent=msg;$('lkCancel').hidden=mode==='unlock';$('lkForgot').hidden=mode!=='unlock';dots()};
+const showPad=(mode,msg)=>{pinMode=mode;entry='';$('lock').hidden=false;$('app').setAttribute('aria-hidden','true');$('lkMsg').textContent=msg;$('lkCancel').hidden=mode==='unlock';$('lkForgot').hidden=mode!=='unlock';$('lkBio').hidden=!(mode==='unlock'&&bioData());dots();if(mode==='unlock'&&bioData())setTimeout(bioUnlock,300)};
 const hidePad=()=>{pinMode=null;entry='';$('lock').hidden=true;$('app').removeAttribute('aria-hidden')};
 const shake=msg=>{$('lkMsg').textContent=msg;entry='';dots();const d=$('dots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')};
+const unlockWith=async key=>{const data=await open_(key,pinData());
+ const first=!pinKey;pinKey=key;
+ if(first){S=data.S;sync=data.sync||null;norm();sel=Math.max(TODAY,start());route();window.cloudStart&&window.cloudStart()}
+ hidePad()};
+/* ---------- fingerprint (WebAuthn passkey + PRF) ---------- */
+const BK='my2116-bio';
+const bioData=()=>{try{return JSON.parse(store.get(BK))}catch(e){return null}};
+let bioOk=null;
+const bioCheck=async()=>{if(bioOk!==null)return bioOk;try{bioOk=!!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){bioOk=false}return bioOk};
+const prfKey=async(credId,salt)=>{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,userVerification:'required',timeout:60000,allowCredentials:[{type:'public-key',id:credId}],extensions:{prf:{eval:{first:salt}}}}});
+ const out=a.getClientExtensionResults().prf?.results?.first;if(!out)throw new Error('noprf');
+ const m=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(0),info:enc.encode('my2116-bio')},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])};
+const bioOn=async()=>{if(!pinKey)return;
+ try{const salt=rnd(32),c=await navigator.credentials.create({publicKey:{rp:{name:'MY 2116',id:location.hostname},user:{id:rnd(16),name:'MY 2116',displayName:'MY 2116'},challenge:rnd(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  if(!c.getClientExtensionResults().prf?.enabled){await say('Fingerprint not supported','This phone or browser cannot use fingerprint to unlock encrypted data. Keep using your PIN. Updating Chrome or iOS may add support.');return}
+  const id=new Uint8Array(c.rawId),wk=await prfKey(id,salt),box=await seal(wk,{k:await rawKey(pinKey)});
+  store.set(BK,JSON.stringify({id:b64(id),salt:b64(salt),...box}));renderSettings();await say('Fingerprint unlock is on','Next time, unlock with your fingerprint. Your PIN still works too.')}
+ catch(e){if(e&&e.name==='NotAllowedError')return;await say('Could not turn on fingerprint',String(e.message||e)==='noprf'?'This phone or browser cannot use fingerprint to unlock encrypted data. Keep using your PIN.':String(e.message||e))}};
+let bioBusy=false;
+const bioUnlock=async()=>{const b=bioData();if(!b||bioBusy||!pinMode)return;bioBusy=true;
+ try{const wk=await prfKey(unb64(b.id),unb64(b.salt)),{k}=await open_(wk,b),key=await crypto.subtle.importKey('raw',unb64(k),{name:'AES-GCM'},true,['encrypt','decrypt']);
+  await unlockWith(key)}
+ catch(e){if(!(e&&(e.name==='NotAllowedError'||e.name==='AbortError')))$('lkMsg').textContent='Fingerprint did not work. Enter your PIN.'}
+ finally{bioBusy=false}};
+$('lkBio').addEventListener('click',bioUnlock);
 const pinDone=async()=>{busy=true;
  try{
  if(pinMode==='unlock'){$('lkMsg').textContent='Checking…';const p=pinData();
-  try{const key=await derive(entry,unb64(p.salt),PIN_ITER),data=await open_(key,p);
-   const first=!pinKey;pinKey=key;
-   if(first){S=data.S;sync=data.sync||null;norm();sel=Math.max(TODAY,start());route();window.cloudStart&&window.cloudStart()}
-   hidePad()}catch(e){shake('Wrong PIN. Try again.')}}
+  try{const key=await derive(entry,unb64(p.salt),PIN_ITER);await unlockWith(key)}catch(e){shake('Wrong PIN. Try again.')}}
  else if(pinMode==='set1'){firstPin=entry;pinMode='set2';entry='';$('lkMsg').textContent='Enter the same PIN again';dots()}
  else if(pinMode==='set2'){if(entry!==firstPin){pinMode='set1';shake('PINs did not match. Enter a new PIN.');return}
   $('lkMsg').textContent='Locking your data…';
   const salt=rnd(16),key=await derive(entry,salt,PIN_ITER),box=await seal(key,{S,sync});
-  if(store.set(VK,JSON.stringify({salt:b64(salt),...box}))){pinKey=key;store.del(K);store.del(SK)}
+  if(store.set(VK,JSON.stringify({salt:b64(salt),...box}))){pinKey=key;store.del(K);store.del(SK);if(bioData()){store.del(BK);bioDropped=true}}
   hidePad();renderSettings()}
  }finally{busy=false}};
 const press=k=>{if(!pinMode||busy)return;if(k==='del')entry=entry.slice(0,-1);else if(entry.length<4)entry+=k;dots();if(entry.length===4)setTimeout(pinDone,120)};
@@ -459,12 +482,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;renderSettings()});
 
 const renderSettings=()=>{const has=!!pinData();
- $('pinBox').innerHTML=has?`<p><span class="status">On</span></p><p>Your data on this phone is encrypted with your PIN. The app asks for it when it opens, and again after 1 minute away.</p><div class="stackb"><button class="btn" id="lockNow">Lock now</button><div class="two" style="margin-top:8px"><button class="btn line" id="chgPin">Change PIN</button><button class="btn red" id="rmPin">${rmArm?'Tap again to remove':'Remove PIN'}</button></div></div>`
+ $('pinBox').innerHTML=has?`<p><span class="status">On</span></p><p>Your data on this phone is encrypted with your PIN. The app asks for it when it opens, and again after 1 minute away.</p><div id="bioBox"></div><div class="stackb"><button class="btn" id="lockNow">Lock now</button><div class="two" style="margin-top:8px"><button class="btn line" id="chgPin">Change PIN</button><button class="btn red" id="rmPin">${rmArm?'Tap again to remove':'Remove PIN'}</button></div></div>`
   :`<p><span class="status">Off</span></p><p>Set a 4-digit PIN. Your data on this phone is then encrypted and the app asks for the PIN every time it opens.</p><button class="btn" id="setPin">Set PIN</button>`;
  $('instBox').innerHTML=instEvt?'<button class="btn" id="install" style="margin-bottom:12px">Install MY 2116</button>':'';
  $('reset').textContent=resetArm?'Tap again to clear everything':'Clear all data on this device';
- window.renderCloud&&window.renderCloud();renderLook();renderStart();
+ window.renderCloud&&window.renderCloud();renderLook();renderStart();renderBio();
 };
+const renderBio=async()=>{const b=$('bioBox');if(!b)return;const ok=await bioCheck();
+ b.innerHTML=bioData()?`<p><b>Fingerprint unlock</b> <span class="status">On</span></p><button class="btn line" id="bioOff" style="margin-bottom:12px">Turn off fingerprint</button>`
+  :ok?`<p><b>Fingerprint unlock</b> <span class="status">Off</span>${bioDropped?'<br><small class="note">Turned off because your PIN changed. Turn it on again.</small>':''}</p><button class="btn line" id="bioOn" style="margin-bottom:12px">Turn on fingerprint</button>`
+  :'<p class="note">This phone or browser does not offer fingerprint unlock.</p>'};
 const renderStart=()=>{const st=start(),y0=Math.floor(st/12),ty=Math.floor(TODAY/12),ys=[];
  for(let y=Math.min(y0,ty-10);y<=Math.max(y0,ty+5);y++)ys.push(y);
  $('stM').innerHTML=Array.from({length:12},(_,m)=>`<option value="${m}"${m===st%12?' selected':''}>${new Date(2000,m,1).toLocaleDateString('en-GB',{month:'long'})}</option>`).join('');
@@ -507,8 +534,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  else if(d.h){S.months=+d.h;renderForecast()}
  else if(d.go){sel=+d.go;location.hash='#budget';return}
  else if(t.id==='setPin'||t.id==='chgPin'){rmArm=false;showPad('set1','Choose a 4-digit PIN');return}
+ else if(t.id==='bioOn'){bioOn();return}
+ else if(t.id==='bioOff'){store.del(BK);renderSettings();return}
  else if(t.id==='lockNow'){showPad('unlock','Enter your PIN');return}
- else if(t.id==='rmPin'){if(rmArm){pinKey=null;store.del(VK);writeLocal();rmArm=false}else rmArm=true;renderSettings();return}
+ else if(t.id==='rmPin'){if(rmArm){pinKey=null;store.del(VK);store.del(BK);writeLocal();rmArm=false}else rmArm=true;renderSettings();return}
  else if(d.tpick||d.mpick){if(d.tpick)look.t=d.tpick;if(d.mpick)look.m=d.mpick;store.set(LOOK,JSON.stringify(look));applyLook();renderLook();return}
  else if(t.id==='install'){instEvt.prompt();instEvt=null;renderSettings();return}
  else if(t.id==='reset'){if(resetArm){wipe();return}resetArm=true;renderSettings();return}
@@ -525,7 +554,7 @@ const route=()=>{const p=(location.hash||'#budget').slice(1),pg=titles[p]?p:'bud
  if(pg==='budget')renderBudget();else if(pg==='forecast')renderForecast();else if(pg==='record')renderRecord();else renderSettings()};
 window.addEventListener('hashchange',route);
 
-const wipe=()=>{try{fb&&fb.auth().signOut()}catch(e){}S=fresh();sync=null;pinKey=null;store.del(VK);store.del(K);store.del(SK);resetArm=false;sel=TODAY;hidePad();location.hash='#budget';route();renderSettings()};
+const wipe=()=>{try{fb&&fb.auth().signOut()}catch(e){}S=fresh();sync=null;pinKey=null;store.del(VK);store.del(K);store.del(SK);store.del(BK);resetArm=false;sel=TODAY;hidePad();location.hash='#budget';route();renderSettings()};
 $('lkForgot').addEventListener('click',async()=>{const msg=FIREBASE_CONFIG?'This clears MY 2116 on this phone. If you turned on Google sync, your data comes back when you sign in with Google and type your sync password. If not, the data on this phone is lost.':'This clears all MY 2116 data on this phone. Without the PIN it cannot be recovered.';
  const m=$('modal');m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true"><h2>Forgot your PIN?</h2><p class="note">${esc(msg)}</p><div class="two"><button class="btn line" id="fNo">Cancel</button><button class="btn red" id="fYes">Clear this phone</button></div></div>`;m.hidden=false;
  $('fNo').onclick=()=>{m.hidden=true};$('fYes').onclick=()=>{m.hidden=true;wipe()}});
