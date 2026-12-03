@@ -539,7 +539,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user&&!pi
 
 sortV();route();
 if(pinData())showPad('unlock','Enter your PIN');else window.cloudStart();
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{})}catch(e){}
 }
 </script>
 </body>
