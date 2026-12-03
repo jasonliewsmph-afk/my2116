@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MY 2116">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>try{const l=JSON.parse(localStorage.getItem('my2116-look')||'{}'),r=document.documentElement;if(l.t&&l.t!=='coffee')r.dataset.theme=l.t;if(l.m&&l.m!=='auto')r.dataset.mode=l.m}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -22,8 +23,19 @@
    TYPE Plus Jakarta Sans 800 for figures, 500-600 for text
    LAYOUT phone column up to 480px, top bar, cards; bottom tabs Budget / Forecast / Record / Settings; PIN screen over all */
 :root{color-scheme:light dark;--bg:light-dark(#fffdfa,#16110d);--card:light-dark(#fff,#201913);--tan:light-dark(#f2e8dc,#2a2019);--ink:light-dark(#2b2019,#f4ece3);--mute:light-dark(#7a6656,#b5a392);--rule:light-dark(#e8ddcf,#3a2e25);--brown:light-dark(#8b5a34,#d29a66);--hero:light-dark(#7a4d2b,#3b2a1d);--ins:light-dark(#c49a6c,#a77c51);--fut:light-dark(#e6d0b1,#6d5640);--exp:light-dark(#f4ece2,#4a3b30);--warn:light-dark(#b3261e,#ff8a80);--good:light-dark(#2e7d4f,#7fd1a0)}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=ocean]{--bg:light-dark(#fbfdff,#0d141b);--card:light-dark(#fff,#141d26);--tan:light-dark(#e3eef8,#1b2833);--ink:light-dark(#14222f,#e8f0f7);--mute:light-dark(#566878,#9fb1c2);--rule:light-dark(#d6e2ee,#2a3846);--brown:light-dark(#1f5f99,#7db7ea);--hero:light-dark(#1b4f80,#173651);--ins:light-dark(#5b9bd5,#4f86b8);--fut:light-dark(#b9d6ef,#2f5577);--exp:light-dark(#eef4fa,#26333f)}
+:root[data-theme=forest]{--bg:light-dark(#fbfdfa,#0e1510);--card:light-dark(#fff,#151f18);--tan:light-dark(#e4efe3,#1d2b21);--ink:light-dark(#1a2a1e,#e9f2eb);--mute:light-dark(#596b5d,#a3b8a8);--rule:light-dark(#d6e4d5,#2c3d31);--brown:light-dark(#2f6b45,#82c79a);--hero:light-dark(#285c3b,#1f3d29);--ins:light-dark(#7bb08a,#5a9670);--fut:light-dark(#c5dfc9,#3a5e45);--exp:light-dark(#eef5ee,#2a362d)}
+:root[data-theme=berry]{--bg:light-dark(#fffbfd,#170d13);--card:light-dark(#fff,#22141c);--tan:light-dark(#f5e4ee,#2e1b26);--ink:light-dark(#2d1726,#f7e9f1);--mute:light-dark(#775a6c,#c0a0b2);--rule:light-dark(#ecd8e4,#402835);--brown:light-dark(#9c2f6d,#ee8fc0);--hero:light-dark(#7d2557,#4a1d36);--ins:light-dark(#d17aa8,#b55a8a);--fut:light-dark(#efc6dc,#6b3a55);--exp:light-dark(#f8eef4,#3a2832)}
+:root[data-theme=sunset]{--bg:light-dark(#fffcf9,#170f0b);--card:light-dark(#fff,#221711);--tan:light-dark(#fbe7dc,#2f1f17);--ink:light-dark(#2e1a12,#f8ece5);--mute:light-dark(#7a5f52,#c4a796);--rule:light-dark(#f0dbcf,#44302a);--brown:light-dark(#b0441c,#f5a07a);--hero:light-dark(#9c3b17,#4c2414);--ins:light-dark(#e88d5e,#c96a40);--fut:light-dark(#f6cdb2,#6e4330);--exp:light-dark(#fbf0e9,#3b2c24)}
+:root[data-theme=slate]{--bg:light-dark(#fcfcfd,#111317);--card:light-dark(#fff,#191c21);--tan:light-dark(#eceef1,#22262d);--ink:light-dark(#1d2126,#eceff3);--mute:light-dark(#626973,#a8afb8);--rule:light-dark(#dfe2e6,#343a42);--brown:light-dark(#3d4a5c,#a9b8cc);--hero:light-dark(#2f3a48,#2a313b);--ins:light-dark(#8a97a8,#6f7d8f);--fut:light-dark(#cdd3db,#4a5462);--exp:light-dark(#f1f3f5,#2c3138)}
+:root[data-mode=light]{color-scheme:light}
+:root[data-mode=dark]{color-scheme:dark}
+.sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.sw button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;min-height:76px;border-radius:12px;border:1.5px solid var(--rule);background:var(--card);color:var(--ink);font:700 13px "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.sw button[aria-pressed=true]{border-color:var(--brown);box-shadow:0 0 0 1.5px var(--brown) inset}
+.sw i{display:flex;width:34px;height:34px;border-radius:50%;overflow:hidden;border:1px solid #0001}
+.sw i b{flex:1}
+.seg.m3{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{background:var(--tan);color:var(--ink);font:500 16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
@@ -219,7 +231,8 @@ tr.fc td{color:var(--mute)}
  </section>
 
  <section id="settings" hidden>
-  <div class="card set" style="margin-top:14px"><h2>PIN lock</h2><div id="pinBox"></div></div>
+  <div class="card set" style="margin-top:14px"><h2>Colour theme</h2><div class="sw" id="swBox"></div><p class="lbl">Light or dark</p><div class="seg m3" id="modeBox"></div></div>
+  <div class="card set"><h2>PIN lock</h2><div id="pinBox"></div></div>
   <div class="card set"><h2>Put MY 2116 on your phone</h2><div id="instBox"></div>
    <p><b>Android (Chrome):</b></p><ol><li>Open the app link in Chrome.</li><li>Tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol>
    <p><b>iPhone (Safari):</b></p><ol><li>Open the app link in Safari.</li><li>Tap the Share button, then <b>Add to Home Screen</b>.</li></ol></div>
@@ -246,6 +259,19 @@ const base={from:TODAY,gross:0,ded:[['Tithe',0],['Car',0],['House use',0]],sav:[
 const fresh=()=>({v:[JSON.parse(JSON.stringify(base))],ret:{invest:0,insurance:0,future:0},months:24,act:{},extra:[],goal:{invest:0,insurance:0,future:0},updated:0});
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const VK='my2116-vault',SK='my2116-sync';
+const LOOK='my2116-look',THEMES={coffee:['Coffee','#8b5a34','#7a4d2b','#16110d','#c49a6c'],ocean:['Ocean','#1f5f99','#1b4f80','#0d141b','#5b9bd5'],forest:['Forest','#2f6b45','#285c3b','#0e1510','#7bb08a'],berry:['Berry','#9c2f6d','#7d2557','#170d13','#d17aa8'],sunset:['Sunset','#b0441c','#9c3b17','#170f0b','#e88d5e'],slate:['Slate','#3d4a5c','#2f3a48','#111317','#8a97a8']};
+let look=(()=>{try{return JSON.parse(store.get(LOOK)||'{}')}catch(e){return {}}})();look.t=THEMES[look.t]?look.t:'coffee';look.m=['auto','light','dark'].includes(look.m)?look.m:'auto';
+const darkMq=matchMedia('(prefers-color-scheme: dark)');
+const applyLook=()=>{const r=document.documentElement,p=THEMES[look.t];
+ if(look.t==='coffee')delete r.dataset.theme;else r.dataset.theme=look.t;
+ if(look.m==='auto')delete r.dataset.mode;else r.dataset.mode=look.m;
+ const dk=look.m==='dark'||(look.m==='auto'&&darkMq.matches);document.querySelector('meta[name=theme-color]').content=dk?p[3]:p[2]};
+const renderLook=()=>{const sb=$('swBox');if(!sb)return;
+ sb.innerHTML=Object.entries(THEMES).map(([k,p])=>`<button data-tpick="${k}" aria-pressed="${look.t===k}"><i><b style="background:${p[2]}"></b><b style="background:${p[1]}"></b><b style="background:${p[4]}"></b></i>${p[0]}</button>`).join('');
+ $('modeBox').innerHTML=[['auto','Auto'],['light','Light'],['dark','Dark']].map(([k,n])=>`<button data-mpick="${k}" aria-pressed="${look.m===k}">${n}</button>`).join('')};
+darkMq.addEventListener&&darkMq.addEventListener('change',applyLook);
+applyLook();
+
 let S=null,pinKey=null,sync=null;/* sync={uid,salt,key(b64)} */
 const norm=()=>{if(!S||!Array.isArray(S.v)||!S.v.length)S=fresh();S.act=S.act||{};S.extra=S.extra||[];S.goal=S.goal||{invest:0,insurance:0,future:0};S.ret=S.ret||{invest:0,insurance:0,future:0};S.months=S.months||24;S.updated=S.updated||0};
 if(!store.get(VK)){try{S=JSON.parse(store.get(K))}catch(e){S=null}try{sync=JSON.parse(store.get(SK))}catch(e){sync=null}}
@@ -430,7 +456,7 @@ const renderSettings=()=>{const has=!!pinData();
   :`<p><span class="status">Off</span></p><p>Set a 4-digit PIN. Your data on this phone is then encrypted and the app asks for the PIN every time it opens.</p><button class="btn" id="setPin">Set PIN</button>`;
  $('instBox').innerHTML=instEvt?'<button class="btn" id="install" style="margin-bottom:12px">Install MY 2116</button>':'';
  $('reset').textContent=resetArm?'Tap again to clear everything':'Clear all data';
- window.renderCloud&&window.renderCloud();
+ window.renderCloud&&window.renderCloud();renderLook();
 };
 /* ---------- modal ---------- */
 const ask=(title,text,fields,okLabel)=>new Promise(res=>{const m=$('modal');
@@ -468,6 +494,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||
  else if(t.id==='setPin'||t.id==='chgPin'){rmArm=false;showPad('set1','Choose a 4-digit PIN');return}
  else if(t.id==='lockNow'){showPad('unlock','Enter your PIN');return}
  else if(t.id==='rmPin'){if(rmArm){pinKey=null;store.del(VK);writeLocal();rmArm=false}else rmArm=true;renderSettings();return}
+ else if(d.tpick||d.mpick){if(d.tpick)look.t=d.tpick;if(d.mpick)look.m=d.mpick;store.set(LOOK,JSON.stringify(look));applyLook();renderLook();return}
  else if(t.id==='install'){instEvt.prompt();instEvt=null;renderSettings();return}
  else if(t.id==='reset'){if(resetArm){wipe();return}resetArm=true;renderSettings();return}
  else if(t.id==='gIn'){cloudSignIn();return}
